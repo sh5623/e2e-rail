@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.5 — 2026-12-20
+
+### Fixed
+
+- **A repository on TypeScript 7 works.** TypeScript 7's main entry exports only its version, so e2e-rail borrowed a
+  compiler without an API and `init` died with `Cannot read properties of undefined (reading 'readFile')`. A
+  `typescript` without the compiler API is now skipped, and `@typescript/typescript6` is looked up next to it in the
+  app, the working directory and e2e-rail's own install.
+- When no usable compiler is found, the error names the package to add, and `init` says that it could not check the
+  tsconfig instead of silently writing `tsconfig.json`.
+
+### Upgrading
+
+- Project mode on TypeScript 7: `pnpm add -D @typescript/typescript6` in the app. Its command is `tsc6`, so `tsc`
+  stays 7. Personal mode and repositories on TypeScript 5 or 6 need no change. e2e-rail still has no runtime
+  dependency.
+
 ## 0.4.4 — 2026-11-27
 
 ### Changed

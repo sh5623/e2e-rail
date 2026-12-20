@@ -36,8 +36,26 @@ test('loadTypeScript prefers the compiler installed in the app', async () => {
     const pkg = path.join(dir, 'node_modules', 'typescript');
     mkdirSync(pkg, { recursive: true });
     writeFileSync(path.join(pkg, 'package.json'), '{ "name": "typescript", "version": "0.0.0-app" }');
-    writeFileSync(path.join(pkg, 'index.js'), "module.exports = { marker: 'app-local' };");
+    writeFileSync(path.join(pkg, 'index.js'), "module.exports = { marker: 'app-local', sys: {}, createSourceFile() {} };");
     assert.equal((await loadTypeScript(dir)).marker, 'app-local');
+  } finally { cleanup(); }
+});
+
+test('loadTypeScript skips a typescript without the compiler API (7.x) and takes the app\'s @typescript/typescript6', async () => {
+  const { dir, cleanup } = scratch();
+  const install = (name, body) => {
+    const pkg = path.join(dir, 'node_modules', name);
+    mkdirSync(pkg, { recursive: true });
+    writeFileSync(path.join(pkg, 'package.json'), JSON.stringify({ name, version: '0.0.0' }));
+    writeFileSync(path.join(pkg, 'index.js'), body);
+  };
+  try {
+    install('typescript', "module.exports = { version: '7.0.2', versionMajorMinor: '7.0' };");
+    const own = await loadTypeScript(dir); // nothing usable in the app: e2e-rail's own install (the devDependency here)
+    assert.equal(typeof own.createSourceFile, 'function');
+    assert.notEqual(own.version, '7.0.2');
+    install('@typescript/typescript6', "module.exports = { marker: 'ts6', sys: {}, createSourceFile() {} };");
+    assert.equal((await loadTypeScript(dir)).marker, 'ts6');
   } finally { cleanup(); }
 });
 

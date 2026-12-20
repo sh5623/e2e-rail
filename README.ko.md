@@ -16,15 +16,18 @@
 **Claude Code** · **Codex** 스킬 층으로 이뤄진다. 선택·재실행·필터 실행을 전수 통과로 보고하지 않고, 선택 실행마다
 근거가 담긴 선택 블록을 붙이고, 어떤 주장 전에도 `verify` 를 거친다.
 
-**상태:** v0.4.4 (git 태그 `v0.4.4`). 호스트 레포에 Node ≥ 20, `@playwright/test` ≥ 1.56(선택·샤드 실행이
+**상태:** v0.4.5 (git 태그 `v0.4.5`). 호스트 레포에 Node ≥ 20, `@playwright/test` ≥ 1.56(선택·샤드 실행이
 `--test-list` 를 쓰므로 더 낮으면 e2e-rail 이 거부한다), `typescript` ≥ 5 가 필요하다(번들하지 않고 빌려 쓴다).
+TypeScript 7 은 빌려 쓸 컴파일러 API 를 내보내지 않으므로, 7 을 쓰는 레포는 `@typescript/typescript6` 도 더한다
+(`pnpm add -D @typescript/typescript6`. 명령 이름이 `tsc6` 라 `tsc` 는 7 그대로다). 개인 모드는 더할 패키지가 없다:
+플러그인 사본이 자기와 함께 설치된 TypeScript 를 쓴다.
 
 ## 설치
 
 ### CLI (모든 런타임과 CI)
 
 ```sh
-pnpm add -D github:sh5623/e2e-rail#v0.4.4
+pnpm add -D github:sh5623/e2e-rail#v0.4.5
 ```
 
 팀과 CI 가 한 버전을 고정해 쓰는 방식(프로젝트 모드)이다. `pnpm exec e2e-rail …`(npm·yarn 이면 `npx e2e-rail …`)로
@@ -89,7 +92,8 @@ Playwright 실행 산출물은 레포 자신의 `.git/info/exclude` 에 적는�
 
 레포 하나에 약 30분.
 
-1. `pnpm add -D github:sh5623/e2e-rail#v0.4.4`(개인 모드는 건너뛰고 3단계에서 `e2e-rail init --personal`)
+1. `pnpm add -D github:sh5623/e2e-rail#v0.4.5`(개인 모드는 건너뛰고 3단계에서 `e2e-rail init --personal`).
+   TypeScript 7 이면 앱에 `pnpm add -D @typescript/typescript6` 도 더한다.
 2. Claude Code 또는 Codex 플러그인을 설치한다(위).
 3. `init` 스킬을 돌린다. 손으로는 `pnpm exec e2e-rail init`: `e2e-rail.config.mjs` 를 쓰고(찾은
    `playwright.config.*` 마다 앱 하나), `paths` 를 가진 tsconfig 를 고르고, `.gitignore` 에 `.e2e-rail/`,

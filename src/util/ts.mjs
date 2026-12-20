@@ -3,16 +3,22 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// e2e-rail ships no compiler of its own: it borrows the host's TypeScript.
-// Lookup order: the app (and its ancestors) -> the directory the CLI runs from -> e2e-rail's own install.
+// e2e-rail ships no compiler of its own: it borrows the host's TypeScript. TypeScript 7's main entry exports only its
+// version, no compiler API, so a copy without the API is skipped and a host on 7 also installs `@typescript/typescript6`.
+// Lookup order: the app (and its ancestors) -> the directory the CLI runs from -> e2e-rail's own install; at each one
+// `typescript` first, then `@typescript/typescript6`.
+const hasCompilerApi = (ts) => Boolean(ts?.sys) && typeof ts.createSourceFile === 'function';
 export async function loadTypeScript(appDirAbs) {
-  const candidates = [appDirAbs, process.cwd(), path.dirname(fileURLToPath(import.meta.url))];
-  for (const from of candidates) {
-    try {
-      return createRequire(path.join(from, 'package.json'))('typescript');
-    } catch { /* try the next location */ }
+  for (const from of [appDirAbs, process.cwd(), path.dirname(fileURLToPath(import.meta.url))]) {
+    const require = createRequire(path.join(from, 'package.json'));
+    for (const id of ['typescript', '@typescript/typescript6']) {
+      try {
+        const ts = require(id);
+        if (hasCompilerApi(ts)) return ts;
+      } catch { /* try the next one */ }
+    }
   }
-  throw new Error('typescript not found. Install it in the app (devDependency) — e2e-rail borrows the host compiler.');
+  throw new Error('no TypeScript with the compiler API found. e2e-rail borrows the host compiler, and TypeScript 7 does not export its API: install @typescript/typescript6 (or typescript 5 or 6) in the app as a devDependency.');
 }
 
 export function readCompilerOptions(ts, appDirAbs, tsconfigRel) {

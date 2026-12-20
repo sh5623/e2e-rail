@@ -37,7 +37,9 @@ async function pickTsconfig(appAbs) {
   const fallback = { tsconfig: 'tsconfig.json', note: null };
   if (!existsSync(path.join(appAbs, 'tsconfig.json'))) return fallback;
   let ts;
-  try { ts = await loadTypeScript(appAbs); } catch { return fallback; } // map/select report the missing compiler
+  try { ts = await loadTypeScript(appAbs); } catch (e) { // map and select refuse for the same reason
+    return { ...fallback, note: `tsconfig not checked: ${e.message} Then run init again with --force, or set \`tsconfig\` in the config to the one that holds compilerOptions.paths` };
+  }
   const read = (abs) => {
     if (!existsSync(abs)) return null;
     const { config, error } = ts.readConfigFile(abs, ts.sys.readFile);
