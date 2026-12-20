@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.6 — 2026-12-20
+
+### Fixed
+
+- The config template showed the `manual` adapter's `map` the wrong way round (`{ 'src/pages/Home.tsx': ['/'] }`). The
+  adapter reads route → files, as the README and the init skill say: `{ '/': ['src/pages/Home.tsx'] }`. A test now
+  runs the template's example through the adapter.
+
+### Upgrading
+
+- If your `adapter.map` is keyed by file, swap it to `{ '<route>': ['src/…'] }`. Such a map never skipped a spec: no page
+  matched an entry, so every source change ran the app in full. `map --check` shows whether narrowing is possible.
+
 ## 0.4.5 — 2026-12-20
 
 ### Fixed

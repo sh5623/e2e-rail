@@ -16,12 +16,12 @@ export default {
 
       // How a source file maps to a URL. Pick one adapter:
       //   'react-router-lazy' - reads route files for `path` + lazy `import()` pairs
-      //   'manual'            - you write the file -> routes map yourself (see `map`)
+      //   'manual'            - you write the route -> files map yourself (see `map`)
       adapter: {
         name: 'react-router-lazy',
         routeFiles: ['src/**/routes.ts', 'src/**/routes.tsx', 'src/router.ts', 'src/router.tsx'],
         basePath: '',                          // prefix the router adds in front of every route path
-        // map: { 'src/pages/Home.tsx': ['/'] },   // used by the 'manual' adapter
+        // map: { '/': ['src/pages/Home.tsx'] },   // 'manual' adapter: route -> the files that render it
       },
 
       apiPrefix: '/api',                       // URL prefix of backend calls (matched against the requests specs mock with `route()`)
