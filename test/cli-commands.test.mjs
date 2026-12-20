@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,9 +17,9 @@ const bin = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'bin',
 
 // The binary as skills and CI call it, with CI removed from the environment (select and run defaults follow CI).
 // `out` is stdout + stderr; assertions about which stream a line goes to use `stdout` / `stderr`.
-function cli(cwd, args, env = {}) {
+function cli(cwd, args, env = {}, entry = bin) {
   const { CI: _ci, ...base } = process.env;
-  const r = spawnSync(process.execPath, [bin, ...args], { cwd, encoding: 'utf8', env: { ...base, ...env } });
+  const r = spawnSync(process.execPath, [entry, ...args], { cwd, encoding: 'utf8', env: { ...base, ...env } });
   return { code: r.status, stdout: r.stdout, stderr: r.stderr, out: `${r.stdout}${r.stderr}` };
 }
 
@@ -193,6 +194,37 @@ test('init picks the referenced tsconfig that holds compilerOptions.paths when t
   const m = run(['map', '--check']);
   assert.equal(m.code, 0, m.out);
   assert.match(m.stdout, /verdict: /);
+}));
+
+// Project mode as a package manager installs it: the CLI in the repository's node_modules, with no compiler of its own.
+test('a host on TypeScript 7: init and map name the package to add, and borrow @typescript/typescript6 once it is there', () => withRepo(({ root, at, lockRoot }) => {
+  const source = path.join(path.dirname(bin), '..');
+  for (const rel of ['bin', 'src', 'templates', 'package.json']) cpSync(path.join(source, rel), at(`node_modules/e2e-rail/${rel}`), { recursive: true });
+  const install = (name, body) => {
+    mkdirSync(at(`node_modules/${name}`), { recursive: true });
+    writeFileSync(at(`node_modules/${name}/package.json`), JSON.stringify({ name, version: '0.0.0' }));
+    writeFileSync(at(`node_modules/${name}/index.js`), body);
+  };
+  const run = (args) => cli(root, args, { E2E_RAIL_LOCK_DIR: lockRoot }, at('node_modules/e2e-rail/bin/e2e-rail.mjs'));
+  writeFileSync(at('tsconfig.app.json'), readFileSync(at('tsconfig.json'), 'utf8'));
+  writeFileSync(at('tsconfig.json'), '{ "files": [], "references": [{ "path": "./tsconfig.app.json" }] }\n');
+  install('typescript', "module.exports = { version: '7.0.2', versionMajorMinor: '7.0' };");
+
+  const blind = run(['init', '--force']);
+  assert.equal(blind.code, 0, blind.out);
+  assert.match(blind.stdout, /tsconfig not checked: .*@typescript\/typescript6.*--force/);
+  const refused = run(['map', '--check']);
+  assert.notEqual(refused.code, 0, refused.out);
+  assert.match(refused.out, /no TypeScript with the compiler API found.*@typescript\/typescript6/);
+
+  const real = createRequire(import.meta.url).resolve('typescript');
+  install('@typescript/typescript6', `module.exports = require(${JSON.stringify(real)});`);
+  const seen = run(['init', '--force']);
+  assert.equal(seen.code, 0, seen.out);
+  assert.match(seen.stdout, /using tsconfig\.app\.json/);
+  const mapped = run(['map', '--check']);
+  assert.equal(mapped.code, 0, mapped.out);
+  assert.match(mapped.stdout, /verdict: /);
 }));
 
 test('map --check: one verdict per app — narrowing possible, or why every src change runs full', () => withRepo(({ run, at }) => {

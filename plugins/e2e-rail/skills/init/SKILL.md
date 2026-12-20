@@ -21,13 +21,16 @@ repositories.
 ```sh
 e2e-rail --version
 ```
-A version (`0.4.4`) → installed. Not found and the repository pins it: `pnpm exec e2e-rail --version`. For project
+A version (`0.4.5`) → installed. Not found and the repository pins it: `pnpm exec e2e-rail --version`. For project
 mode, ask the human first; on a yes:
 ```sh
-pnpm add -D github:sh5623/e2e-rail#v0.4.4
+pnpm add -D github:sh5623/e2e-rail#v0.4.5
 ```
 It needs Node ≥ 20 and borrows the repo's own `@playwright/test` 1.56 or newer and `typescript`; an older
 Playwright is refused (`@playwright/test 1.56.0 or newer is required (found <x>)`): ask the human to upgrade it.
+TypeScript 7 exports no compiler API. When a command says `no TypeScript with the compiler API found`, ask the human,
+then `pnpm add -D @typescript/typescript6` in the app (`tsc` stays 7) and run `init --force` if init had already written
+the config with a `tsconfig not checked` note. Personal mode falls back to the plugin's own TypeScript.
 
 ## 2. Write the config
 ```sh
@@ -38,7 +41,7 @@ Both find every `playwright.config.*` below the root and write `e2e-rail.config.
 listed in a comment at the end of the file (add the ones that are apps to `apps[]`). They pick the tsconfig that holds
 `compilerOptions.paths` (a solution-style `tsconfig.json` with only `references` is replaced by the referenced config
 that has `paths`) and keep only the `adapter.routeFiles` globs that match a file. Quote their notes (lines about
-`tsconfig.json is solution-style …` or `adapter.routeFiles: …`) in your report.
+`tsconfig.json is solution-style …`, `tsconfig not checked: …` or `adapter.routeFiles: …`) in your report.
 - `--personal` writes `~/.e2e-rail/<repo>/e2e-rail.config.mjs` without a `ledger` line (the ledger stays there too),
   appends `test-results/`, `playwright-report/` and `blob-report/` to the repository's own `.git/info/exclude` where git
   does not ignore them yet (never committed), and edits nothing in the work tree. A project config at the root wins
