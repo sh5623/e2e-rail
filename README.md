@@ -16,7 +16,7 @@ It is a zero-dependency Node CLI (`e2e-rail`) that your scripts and CI call, plu
 **Codex** that make agents use it honestly: no selected, rerun or filtered run reported as a full pass, a selection
 block with reasons for every selected run, and `verify` before any claim.
 
-**Status:** v0.4.5 (git tag `v0.4.5`). Requires Node ≥ 20, `@playwright/test` ≥ 1.56 (selected and shard runs use
+**Status:** v0.4.6 (git tag `v0.4.6`). Requires Node ≥ 20, `@playwright/test` ≥ 1.56 (selected and shard runs use
 `--test-list`; e2e-rail refuses an older one) and `typescript` ≥ 5 in the host repository (borrowed, not bundled).
 TypeScript 7 exports no compiler API to borrow, so a repository on 7 also adds `@typescript/typescript6`
 (`pnpm add -D @typescript/typescript6`; its command is `tsc6`, so `tsc` stays 7). Personal mode needs no extra package:
@@ -27,7 +27,7 @@ the plugin's copy falls back to the TypeScript it was installed with.
 ### The CLI (every runtime and CI)
 
 ```sh
-pnpm add -D github:sh5623/e2e-rail#v0.4.5
+pnpm add -D github:sh5623/e2e-rail#v0.4.6
 ```
 
 This pins one version for the team and CI (project mode): they call it as `pnpm exec e2e-rail …` (`npx e2e-rail …`
@@ -94,7 +94,7 @@ existing in-repository ledger.
 
 About 30 minutes per repository.
 
-1. `pnpm add -D github:sh5623/e2e-rail#v0.4.5` (personal mode: skip this and run `e2e-rail init --personal` in step 3).
+1. `pnpm add -D github:sh5623/e2e-rail#v0.4.6` (personal mode: skip this and run `e2e-rail init --personal` in step 3).
    On TypeScript 7 also `pnpm add -D @typescript/typescript6` in the app.
 2. Install the Claude Code or the Codex plugin (above).
 3. Run the `init` skill, or by hand `pnpm exec e2e-rail init`: it writes `e2e-rail.config.mjs` (one app per
@@ -176,9 +176,10 @@ imports are merged into its routes, but they never rescue a spec whose own navig
 
 The `react-router-lazy` adapter reads `path` + lazy `import()` pairs from `adapter.routeFiles`. A leaf maps to its
 exact path; a route with `children` is a layout and maps its module to `<path>/*` (the root layout to `*`), because a
-layout affects every route below it. The `manual` adapter takes `adapter.map`. Either adapter narrows only when
-`adapter.routeFiles` lists the route-table files: they bound the climb, otherwise every page reaches the app entry
-through the router. The entry is `src/main.*` or `src/index.*`, or `main` when set.
+layout affects every route below it. The `manual` adapter takes `adapter.map`, keyed by route
+(`{ '/orders': ['src/pages/Orders.tsx'] }`). Either adapter narrows only when `adapter.routeFiles` lists the route-table
+files: they bound the climb, otherwise every page reaches the app entry through the router. The entry is `src/main.*` or
+`src/index.*`, or `main` when set.
 
 A route table can be mounted through a local or directly imported wrapper, for example
 `children: frame(pages)` or `...choose(preview, pages)`. The adapter follows a covered literal table

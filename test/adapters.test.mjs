@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { adapterNames, getAdapter } from '../src/adapters/index.mjs';
 import { loadConfig, findApp, withDefaults } from '../src/config.mjs';
@@ -38,6 +38,18 @@ test('manual adapter returns the configured map', () => {
   const { entries, unresolved } = getAdapter('manual').routeEntries({ config, app: config.apps[0] });
   assert.deepEqual(entries, [{ route: 'orders', file: 'src/pages/Orders.tsx' }, { route: 'orders', file: 'src/pages/Orders2.tsx' }]);
   assert.deepEqual(unresolved, []);
+});
+
+// The example is what a user uncomments: run it through the adapter, so it cannot drift from the shape that is read.
+test("the config template's commented manual map is keyed by route, as the adapter reads it", () => {
+  const template = readFileSync(new URL('../templates/e2e-rail.config.mjs', import.meta.url), 'utf8');
+  const example = /^\s*\/\/ map: (\{.*?\}),/m.exec(template)?.[1];
+  assert.ok(example, 'the template shows a commented `map`');
+  const map = new Function(`return (${example});`)();
+  const config = withDefaults({ apps: [{ name: 'a', root: '.', playwrightConfig: 'p.ts', adapter: { name: 'manual', map } }] }, '/x', { checkFiles: false });
+  const { entries, unresolved } = getAdapter('manual').routeEntries({ config, app: config.apps[0] });
+  assert.deepEqual(unresolved, []);
+  assert.deepEqual(entries, [{ route: '', file: 'src/pages/Home.tsx' }]);
 });
 
 test('registry lists both adapters and rejects unknown names', () => {
